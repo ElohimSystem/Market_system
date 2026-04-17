@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+      <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Bakery Pro">
+    <meta name="theme-color" content="#d4a373">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELOHIM PRO | v2.0 FINAL POS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon-192.svg">
+
+<link rel="apple-touch-icon" href="icon-192.svg">
+
+<link rel="manifest" href="manifest.json">
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+
+    <style>
+        :root {
+            --bakery-gold: #d4a373; --dark-panel: #0d0d0d; --card-bg: #1a1a1a;
+            --neon-blue: #00f2ff; --text-white: #f8f9fa; --success: #2ecc71; --alert: #ff4757;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+body {
+    background: radial-gradient(circle at top, #1e1e2e, #111119);
+    color: var(--text-white);
+    padding-bottom: 180px;
+    min-height: 100vh;
+}
+
+        header { background: #1a1a1a; padding: 15px 20px; border-bottom: 2px solid var(--bakery-gold); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        
+        .inventory-strip { display: flex; gap: 12px; padding: 12px; overflow-x: auto; }
+        .stat-card { min-width: 140px; background: var(--card-bg); padding: 12px; border-radius: 12px; border-left: 4px solid var(--neon-blue); }
+        
+        .catalog { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px; }
+.item-card {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    overflow: hidden;
+    position: relative;
+}
+
+.item-card:active {
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+
+        .item-img { width: 100%; height: 110px; object-fit: cover; background: #222; }
+        .item-info { padding: 8px; text-align: center; }
+
+        .cart-preview { background: #111; padding: 10px; margin: 10px; border-radius: 10px; border: 1px dashed var(--bakery-gold); max-height: 140px; overflow-y: auto; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 6px; padding: 8px; background: #222; border-radius: 6px; }
+
+        .pos-bar { position: fixed; bottom: 0; width: 100%; background: #fff; color: #000; padding: 15px; border-radius: 20px 20px 0 0; z-index: 1000; box-shadow: 0 -5px 25px rgba(0,0,0,0.6); }
+        .pay-options { display: flex; gap: 8px; margin-bottom: 12px; }
+        .pay-btn { flex: 1; padding: 12px; font-size: 0.75rem; border: 2px solid #ddd; border-radius: 10px; background: #f8f9fa; font-weight: 900; }
+        .pay-btn.active { background: var(--bakery-gold); color: #fff; border-color: var(--bakery-gold); }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.98); z-index: 5000; padding: 20px; overflow-y: auto; }
+        .form-group {
+    background: rgba(30, 30, 46, 0.7); /* Fondo oscuro traslúcido */
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    padding: 25px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5); /* Sombra para dar profundidad */
+    margin: 15px 0;
+}
+
+
+        
+        .btn-admin { background: var(--neon-blue); color: #000; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: bold; margin-top: 10px; cursor: pointer; }
+        .history-card { background: #000; padding: 12px; margin-bottom: 8px; border-left: 3px solid var(--bakery-gold); border-radius: 5px; font-size: 0.8rem; cursor: pointer; }
+
+        /* ESTILO PARA IMPRESIÓN FÍSICA */
+        #print-area { display: none; }
+        @media print { 
+            body * { visibility: hidden !important; } 
+            #print-area, #print-area * { visibility: visible !important; } 
+            #print-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; color: #000; font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.2; } 
+        }
+        /* AGREGA ESTO AL FINAL DE TU CSS */
+
+input, select {
+    width: 100%;
+    padding: 14px;
+    margin: 10px 0;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    border-radius: 12px !important;
+    color: white !important;
+    font-size: 1rem;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+input:focus {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-color: #ffd700 !important; /* Brillo dorado al seleccionar */
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
+}
+
+button {
+    border-radius: 12px !important;
+    transition: all 0.3s active;
+    text-transform: uppercase;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+button:active {
+    transform: scale(0.96); /* Efecto de presión real en el dedo */
+}
+
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="font-weight:900; color:var(--bakery-gold);">ELOHIM MARKET PRO</div>
+    <div style="display:flex; gap:10px;">
+        <button onclick="ventaRapida()" style="background:#333; color:white; border:none; padding:8px; border-radius:5px;"><i class="fas fa-bolt"></i></button>
+        <button onclick="checkAdmin()" style="background:none; border:1px solid var(--bakery-gold); color:var(--bakery-gold); padding:5px 12px; border-radius:5px;">ADMIN</button>
+    </div>
+</header>
+
+<div class="inventory-strip">
+    <div class="stat-card"><small>Clientes Hoy</small><p id="h-stock">0 Clientes</p></div>
+
+    <div class="stat-card" style="border-left-color: var(--success)"><small>Caja Neta</small><p id="daily-total">$0.00</p></div>
+    <div class="stat-card" style="border-left-color: var(--alert)"><small>Fiados</small><p id="total-fiados">$0.00</p></div>
+</div>
+
+<div class="catalog" id="catalog-grid"></div>
+<div class="cart-preview" id="cart-list"></div>
+
+<div class="pos-bar">
+    <div class="pay-options">
+        <button class="pay-btn active" onclick="setMethod('Efectivo', this)">EFECTIVO</button>
+        <button class="pay-btn" onclick="setMethod('Tarjeta', this)">TARJETA</button>
+        <button class="pay-btn" onclick="setMethod('FIADO', this)" style="color:var(--alert)">FIADO</button>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div><small>TOTAL</small><div id="current-total" style="font-size:1.8rem; font-weight:900;">$0.00</div></div>
+        <button onclick="finalizarVenta()" style="background:var(--bakery-gold); color:#fff; border:none; padding:18px 40px; border-radius:15px; font-weight:900;">COBRAR</button>
+    </div>
+</div>
+
+<div id="ticket-modal" class="modal">
+    <div style="background: white; color: black; padding: 20px; font-family: monospace; max-width: 300px; margin: auto; border-radius: 10px;">
+        <div id="ticket-visual-content"></div>
+        <hr style="border: 1px dashed #ccc; margin: 10px 0;">
+        <button onclick="imprimirTicketVenta()" class="btn-admin" style="background:#444; color:white;">IMPRIMIR TICKET</button>
+        <button id="btn-wa-cliente" class="btn-admin" style="background:var(--success); color:white;">ENVIAR WHATSAPP</button>
+        <button onclick="closeModal('ticket-modal')" class="btn-admin" style="background:var(--alert); color:white;">CERRAR VENTANA</button>
+    </div>
+</div>
+
+<div id="admin-panel" class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h2 style="color:var(--bakery-gold);">CONTROL TOTAL</h2>
+        <button onclick="closeModal('admin-panel')" style="color:var(--alert); background:none; border:none; font-size:2rem;">&times;</button>
+    </div>
+
+    <div class="form-group">
+      <div class="form-group" style="border: 1px solid var(--neon-blue);">
+    <h3 style="color:var(--neon-blue);"><i class="fas fa-cloud"></i> Gestión de Nube y Seguridad</h3>
+    <button onclick="exportarDatos()" class="btn-admin" style="background:#222; color:white; border: 1px solid var(--bakery-gold);">
+        <i class="fas fa-download"></i> RESPALDAR EN DISPOSITIVO (NUBE)
+    </button>
+    <div style="margin-top:10px;">
+        <label style="font-size:0.7rem; display:block; margin-bottom:5px;">IMPORTAR RESPALDO:</label>
+        <input type="file" id="import-file" accept=".json" onchange="importarDatos(event)" style="padding:5px;">
+    </div>
+    <button onclick="cambiarPIN()" class="btn-admin" style="background:var(--alert); color:white; margin-top:15px;">
+        <i class="fas fa-key"></i> CAMBIAR PIN DE ACCESO
+    </button>
+</div>
+<div class="form-group" style="border: 1px solid var(--neon-blue);">
+    <h3 style="color:var(--neon-blue);"><i class="fas fa-users"></i> Control de Afluencia</h3>
+    <p style="font-size: 0.8rem; margin-bottom: 10px;">Resetear contador de clientes del día:</p>
+    <button onclick="state.inventory.clientesAtendidos = 0; saveData(); updateUI(); alert('Contador reiniciado');" class="btn-admin" style="background:var(--alert); color:white;">
+        <i class="fas fa-undo"></i> REINICIAR CLIENTES A 0
+    </button>
+</div>
+
+
+        <h3>📊 Reportes y Cierres</h3>
+        <input type="text" id="owner-phone" placeholder="WhatsApp Dueño (Ej: 569...)">
+        <button onclick="enviarReporte('whatsapp')" class="btn-admin" style="background:var(--success); color:#fff;">REPORTE POR WHATSAPP</button>
+        <button onclick="enviarReporte('print')" class="btn-admin" style="background:#444; color:#fff;">IMPRIMIR REPORTE DÍA</button>
+        <button onclick="cerrarCaja()" class="btn-admin" style="background:var(--alert); color:#fff; margin-top:10px;">ARCHIVAR DÍA</button>
+    </div>
+
+    <div class="form-group">
+        <h3>📂 Auditoría de Días Pasados</h3>
+        <div id="closing-history" style="max-height: 200px; overflow-y: auto;"></div>
+    </div>
+
+    <div class="form-group">
+        <h3>📦 Gestión de Productos e Imagen</h3>
+        <div id="product-manager" style="margin-bottom:10px;"></div>
+        <input type="text" id="p-name" placeholder="Nombre">
+        <input type="number" id="p-price" step="0.01" placeholder="Precio">
+        <input type="number" id="p-rec-h" placeholder="Harina (Gramos)">
+        <label style="font-size:0.7rem;">Cargar Imagen del Dispositivo:</label>
+        <input type="file" id="p-img-file" accept="image/*">
+        <button onclick="saveNewProduct()" class="btn-admin">GUARDAR NUEVO</button>
+    </div>
+
+    <div class="form-group">
+        <h3>📓 Libreta de Fiados</h3>
+        <div id="debtors-list"></div>
+    </div>
+
+    <div class="form-group">
+        <h3>💸 Salidas (Gastos)</h3>
+        <input type="text" id="g-desc" placeholder="Motivo">
+        <input type="number" id="g-monto" placeholder="Monto $">
+        <button onclick="registrarGasto()" class="btn-admin" style="background:#e67e22; color:white;">DESCONTAR DE CAJA</button>
+    </div>
+</div>
+
+<div id="print-area"></div>
+
+<script>
+       const DB_KEY = 'elohim_bakery_v21_TITAN_FIX';
+
+    let state = JSON.parse(localStorage.getItem(DB_KEY)) || {
+        inventory: { clientesAtendidos: 0 },
+        products: [{ id: 1, name: "Pan Corriente", price: 1.00, img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=100" }],
+        cart: [], totalDay: 0, salesLog: [], method: 'Efectivo', fiados: [], gastos: [], historico_global: [],
+        adminPIN: "1234"
+    };
+
+
+        function saveData() { localStorage.setItem(DB_KEY, JSON.stringify(state)); }
+
+        function updateUI() {
+        const total = state.cart.reduce((s, i) => s + i.price, 0);
+        document.getElementById('current-total').innerText = `$${total.toFixed(2)}`;
+        
+        // Mostrar CLIENTES
+        document.getElementById('h-stock').innerText = `${state.inventory.clientesAtendidos || 0} Clientes`;
+        
+        document.getElementById('daily-total').innerText = `$${state.totalDay.toFixed(2)}`;
+        document.getElementById('total-fiados').innerText = `$${state.fiados.reduce((s, f) => s + f.monto, 0).toFixed(2)}`;
+        
+        const list = document.getElementById('cart-list');
+        list.innerHTML = state.cart.map(i => `
+            <div class="cart-item">
+                <span>${i.name}</span>
+                <span>$${i.price.toFixed(2)} 
+                <button onclick="removeFromCart(${i.cartId})" style="color:red; background:none; border:none;">&times;</button></span>
+            </div>`).join('') || '<p style="text-align:center; color:#555;">ESPERANDO PRODUCTOS...</p>';
+        saveData();
+    }
+
+    function addToCart(id) {
+    // Buscamos el producto en la lista
+    const p = state.products.find(x => x.id === id);
+    if (!p) return;
+
+    // Lo metemos al carrito directo, sin mirar recetas de harina
+    state.cart.push({ 
+        id: p.id, 
+        name: p.name, 
+        price: p.price, 
+        cartId: Date.now() 
+    });
+    
+    saveData();
+    updateUI();
+}
+
+
+    function removeFromCart(cartId) {
+        const idx = state.cart.findIndex(i => i.cartId === cartId);
+        if(idx > -1) { 
+            state.cart.splice(idx, 1); 
+            updateUI(); 
+        }
+    }
+
+
+    function removeFromCart(cartId) {
+        const idx = state.cart.findIndex(i => i.cartId === cartId);
+        if(idx > -1) { 
+            state.cart.splice(idx, 1); 
+            updateUI(); 
+        }
+    }
+
+
+    // NUEVA FUNCIÓN DE COBRO (Suma clientes y limpia el carro)
+    function finalizarVenta() {
+        const total = state.cart.reduce((s, i) => s + i.price, 0);
+        if(total === 0) return;
+
+        // Sumamos el cliente atendido al inventario
+        state.inventory.clientesAtendidos = (state.inventory.clientesAtendidos || 0) + 1;
+        
+        // Aquí sigue tu lógica de tickets...
+        state.totalDay += total;
+        state.cart = []; 
+        render(); 
+        alert("Venta Registrada con Éxito");
+    }
+
+
+    // --- FUNCIONES DE "NUBE" Y RESPALDO ---
+    function exportarDatos() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href", dataStr);
+        downloadAnchorNode.setAttribute("download", "BAKERY_RESPALDO_" + new Date().toLocaleDateString() + ".json");
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+    }
+    function importarDatos(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const importedState = JSON.parse(e.target.result);
+            // Si el archivo tiene productos, los aceptamos
+            if (importedState.products) {
+                state.products = importedState.products;
+                saveData();
+                render(); 
+                updateUI();
+                alert("¡Inventario cargado con éxito!");
+            }
+        } catch (err) {
+            alert("Error al leer el archivo. Asegúrate de que sea un .json de respaldo.");
+        }
+    };
+    reader.readAsText(file);
+}
+
+
+    function cambiarPIN() {
+        const actual = prompt("Introduce PIN actual:");
+        if (actual === state.adminPIN) {
+            const nuevo = prompt("Introduce nuevo PIN:");
+            if (nuevo && nuevo.length >= 4) {
+                state.adminPIN = nuevo;
+                saveData();
+                alert("PIN actualizado correctamente.");
+            } else {
+                alert("PIN no válido.");
+            }
+        } else {
+            alert("PIN incorrecto.");
+        }
+    }
+
+    function saveData() { localStorage.setItem(DB_KEY, JSON.stringify(state)); }
+
+    function render() {
+        const grid = document.getElementById('catalog-grid');
+        grid.innerHTML = '';
+        state.products.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'item-card';
+            card.onclick = () => addToCart(p.id);
+            card.innerHTML = `<img src="${p.img}" class="item-img"><div class="item-info"><h3>${p.name}</h3><span>$${p.price.toFixed(2)}</span></div>`;
+            grid.appendChild(card);
+        });
+        const manager = document.getElementById('product-manager');
+        manager.innerHTML = state.products.map(p => `<div style="display:flex; justify-content:space-between; background:#000; padding:8px; border-radius:5px; margin-bottom:5px; font-size:0.8rem;"><span>${p.name}</span><button onclick="deleteProduct(${p.id})" style="background:var(--alert); border:none; color:white; padding:2px 8px;"><i class="fas fa-trash"></i></button></div>`).join('');
+        renderFiados();
+        renderHistorico();
+        updateUI();
+    }
+function addToCart(id) {
+    const p = state.products.find(x => x.id === id);
+    if (!p) return;
+
+    // Agregamos al carrito sin preguntar por recetas ni inventarios
+    state.cart.push({ 
+        id: p.id, 
+        name: p.name, 
+        price: p.price, 
+        cartId: Date.now() 
+    });
+    
+    saveData();
+    updateUI();
+}
+
+
+
+    function removeFromCart(cartId) {
+        const idx = state.cart.findIndex(i => i.cartId === cartId);
+        if(idx > -1) { state.inventory.harina += state.cart[idx].recipe.h; state.cart.splice(idx, 1); updateUI(); }
+    }
+
+    function updateUI() {
+        document.getElementById('current-total').innerText = `$${state.cart.reduce((s,i)=>s+i.price,0).toFixed(2)}`;
+        // Mostramos solo el número y la palabra Clientes
+document.getElementById('h-stock').innerText = `${state.inventory.clientesAtendidos || 0} Clientes`;
+
+        document.getElementById('daily-total').innerText = `$${state.totalDay.toFixed(2)}`;
+        document.getElementById('total-fiados').innerText = `$${state.fiados.reduce((s,f)=>s+f.monto,0).toFixed(2)}`;
+        const list = document.getElementById('cart-list');
+        list.innerHTML = state.cart.map(i => `<div class="cart-item"><span>${i.name}</span><span>$${i.price.toFixed(2)} <button onclick="removeFromCart(${i.cartId})" style="color:red; background:none; border:none;">&times;</button></span></div>`).join('') || '<p style="text-align:center; color:#555;">ESPERANDO PRODUCTOS...</p>';
+        saveData();
+    }
+
+    function setMethod(m, btn) {
+        state.method = m;
+        document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+        function finalizarVenta() {
+        const total = state.cart.reduce((s, i) => s + i.price, 0);
+        if(total === 0) return;
+        
+        let cli = "General";
+        let voucher = ""; 
+
+        if(state.method === 'Tarjeta') {
+            voucher = prompt("INGRESE NÚMERO DE VOUCHER:");
+            if(!voucher) return;
+        }
+        
+        if(state.method === 'FIADO') {
+            cli = prompt("Nombre del deudor:"); 
+            if(!cli) return;
+            state.fiados.push({ id: Date.now(), nombre: cli, monto: total });
+        }
+        
+        // SUMAR CLIENTE AL CONTADOR
+        state.inventory.clientesAtendidos = (state.inventory.clientesAtendidos || 0) + 1;
+        
+        generarTicketVenta(total, cli, voucher);
+        
+        state.salesLog.push({ 
+            time: new Date().toLocaleTimeString(), 
+            total, method: state.method, client: cli, 
+            items: state.cart.map(i => i.name).join(', '),
+            voucher: voucher
+        });
+
+        if(state.method !== 'FIADO') state.totalDay += total;
+        state.cart = []; 
+        render();
+    }
+
+
+    function generarTicketVenta(total, cliente, voucher = "") {
+        const infoVoucher = voucher ? `VOUCHER: ${voucher}<br>` : "";
+        const content = `
+            <div style="text-align:center;">
+                <strong>ELOHIM BAKERY PRO</strong><br>
+                ${new Date().toLocaleString()}<br>
+                --------------------------
+            </div>
+            CLIENTE: ${cliente}<br>
+            ${infoVoucher}
+            DETALLE:<br>
+            ${state.cart.map(i => `${i.name.padEnd(15)} $${i.price.toFixed(2)}`).join('<br>')}
+            <br>--------------------------<br>
+            <strong>TOTAL A PAGAR: $${total.toFixed(2)}</strong><br>
+            MÉTODO: ${state.method}<br><br>
+            <div style="text-align:center;">¡Gracias por su compra!</div>
+        `;
+        document.getElementById('ticket-visual-content').innerHTML = content;
+        document.getElementById('ticket-modal').style.display = 'block';
+
+        document.getElementById('btn-wa-cliente').onclick = () => {
+            const tel = prompt("WhatsApp Cliente (569...):");
+            if(tel) window.open(`https://wa.me/${tel}?text=${encodeURIComponent(content.replace(/<br>|<div>|<\/div>/g, '\n').replace(/<strong>|<\/strong>/g, ''))}`);
+        };
+    }
+
+    function imprimirTicketVenta() {
+        const contenido = document.getElementById('ticket-visual-content').innerHTML;
+        const areaP = document.getElementById('print-area');
+        areaP.innerHTML = contenido; // Inyectamos contenido al área de impresión
+        window.print();
+    }
+
+    function registrarGasto() {
+        const d = document.getElementById('g-desc').value;
+        const m = parseFloat(document.getElementById('g-monto').value);
+        if(d && m) {
+            state.totalDay -= m;
+            state.gastos.push({ d, m, time: new Date().toLocaleTimeString() });
+            state.salesLog.push({ time: new Date().toLocaleTimeString(), total: m, method: `GASTO`, client: d, items: 'Salida' });
+            render();
+        }
+    }
+
+    function renderFiados() {
+        document.getElementById('debtors-list').innerHTML = state.fiados.map(f => `
+            <div style="display:flex; justify-content:space-between; padding:10px; background:#000; border-radius:8px; margin-bottom:5px; border:1px solid #333;">
+                <div><strong>${f.nombre}</strong><br><small>Falta: $${f.monto.toFixed(2)}</small></div>
+                <div>
+                    <button onclick="abonarFiado(${f.id})" style="color:var(--neon-blue); background:none; border:none; margin-right:15px; font-size:1.2rem;"><i class="fas fa-coins"></i></button>
+                    <button onclick="liquidarFiado(${f.id})" style="color:var(--success); background:none; border:none; font-size:1.2rem;"><i class="fas fa-check"></i></button>
+                </div>
+            </div>`).join('') || 'Sin deudas.';
+    }
+
+    function abonarFiado(id) {
+        const f = state.fiados.find(x => x.id === id);
+        const ab = parseFloat(prompt(`Abono a ${f.nombre}:`));
+        if(ab > 0) {
+            f.monto -= ab; state.totalDay += ab;
+            state.salesLog.push({ time: new Date().toLocaleTimeString(), total: ab, method: 'ABONO', client: f.nombre, items: 'Abono Fiado' });
+            if(f.monto <= 0) state.fiados = state.fiados.filter(x => x.id !== id);
+            render();
+        }
+    }
+
+    function liquidarFiado(id) {
+        const f = state.fiados.find(x => x.id === id);
+        state.totalDay += f.monto;
+        state.salesLog.push({ time: new Date().toLocaleTimeString(), total: f.monto, method: 'LIQUIDACION', client: f.nombre, items: 'Pago Total' });
+        state.fiados = state.fiados.filter(x => x.id !== id);
+        render();
+    }
+
+    function renderHistorico() {
+        document.getElementById('closing-history').innerHTML = state.historico_global.map((h, idx) => `
+            <div class="history-card" onclick="verArchivo(${idx})">
+                📅 <b>${h.fecha}</b> | Caja: $${h.ventas.toFixed(2)} | <i class="fas fa-print"></i> Ver/Imprimir
+            </div>`).join('') || 'No hay cierres archivados.';
+    }
+
+    function verArchivo(idx) {
+        const h = state.historico_global[idx];
+        const report = `🥖 REPORTE AUDITORÍA\nFECHA: ${h.fecha}\nCAJA FINAL: $${h.ventas.toFixed(2)}\nGASTOS: $${h.gastos.toFixed(2)}\n------------------\nDETALLE MOVIMIENTOS:\n${h.detalleLog}`;
+        document.getElementById('print-area').innerHTML = `<pre style="color:black; font-size:12px;">${report}</pre>`;
+        window.print();
+    }
+
+    function enviarReporte(type) {
+        const detail = state.salesLog.map(s => `• [${s.time}] $${s.total.toFixed(2)} | ${s.method} (${s.client})`).join('\n');
+        const report = `🥖 ELOHIM BAKERY - CIERRE DÍA\n💰 CAJA NETA: $${state.totalDay.toFixed(2)}\n📉 HARINA: ${(state.inventory.harina/1000).toFixed(1)}kg\n------------------\nDETALLE:\n${detail || 'Sin ventas'}`;
+        
+        if(type === 'whatsapp') window.open(`https://wa.me/${document.getElementById('owner-phone').value}?text=${encodeURIComponent(report)}`);
+        else {
+            document.getElementById('print-area').innerHTML = `<pre style="color:black; font-size:12px;">${report}</pre>`;
+            window.print();
+        }
+    }
+
+    function saveNewProduct() {
+        const n = document.getElementById('p-name').value;
+        const p = parseFloat(document.getElementById('p-price').value);
+        const h = parseFloat(document.getElementById('p-rec-h').value) || 0;
+        const file = document.getElementById('p-img-file').files[0];
+        if(n && p) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                state.products.push({ id: Date.now(), name: n, price: p, img: e.target.result || "", recipe: { h } });
+                render();
+            };
+            if(file) reader.readAsDataURL(file);
+            else {
+                state.products.push({ id: Date.now(), name: n, price: p, img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=100", recipe: { h } });
+                render();
+            }
+        }
+    }
+
+    function cerrarCaja() {
+        if(confirm("¿Seguro que desea cerrar la caja de hoy?")) {
+            const logDetallado = state.salesLog.map(s => `[${s.time}] $${s.total.toFixed(2)} | ${s.method} - ${s.client}`).join('\n');
+            state.historico_global.unshift({ 
+                fecha: new Date().toLocaleString(), 
+                ventas: state.totalDay, 
+                gastos: state.gastos.reduce((s,g)=>s+g.monto,0),
+                detalleLog: logDetallado 
+            });
+            state.totalDay = 0; state.salesLog = []; state.gastos = [];
+            render(); closeModal('admin-panel');
+        }
+    }
+
+    function deleteProduct(id) {
+        if(confirm("¿Desea eliminar este producto?")) { state.products = state.products.filter(p => p.id !== id); render(); }
+    }
+// 1. Función para entrar al panel (Verifica el PIN)
+function checkAdmin() { 
+    const pass = prompt("PIN DE ACCESO:");
+    if(pass === state.adminPIN) {
+        document.getElementById('admin-panel').style.display='block'; 
+    } else {
+        alert("Acceso denegado. PIN incorrecto.");
+    }
+}
+
+// 2. Función para cambiar el PIN (Desde adentro del panel)
+function cambiarPIN() {
+    const actual = prompt("Introduce PIN actual:");
+    if (actual === state.adminPIN) {
+        const nuevo = prompt("Introduce nuevo PIN (mínimo 4 números):");
+        if (nuevo && nuevo.length >= 4) {
+            state.adminPIN = nuevo;
+            saveData();
+            alert("¡PIN actualizado con éxito!");
+        } else {
+            alert("El PIN debe tener al menos 4 dígitos.");
+        }
+    } else {
+        alert("PIN actual incorrecto.");
+    }
+}
+
+// 3. Función para sumar harina al stock
+function sumarHarina() {
+    const cant = parseFloat(document.getElementById('add-h-input').value);
+    
+    if (cant > 0) {
+        state.inventory.harina += cant;
+        document.getElementById('add-h-input').value = '';
+        
+        saveData(); // <--- AGREGA ESTA LÍNEA AQUÍ (Es vital para que no se borre)
+        updateUI(); 
+        alert("¡Stock actualizado!");
+    }
+}
+
+state.adminPIN = "1234"; saveData();
+function closeModal(id) { 
+    document.getElementById(id).style.display = 'none'; 
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .then(() => console.log("Servicio de App Activo"))
+    .catch(err => console.log("Error al activar Servicio", err));
+}
+
+</script>
+</body>
+</html>

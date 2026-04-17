@@ -1,0 +1,24 @@
+{
+  "short_name": "Elohim POS",
+  "name": "ELOHIM MARKET PRO",
+  "description": "Sistema de Punto de Venta optimizado para el sector alimentario y logística.",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#d4a373",
+  "background_color": "#111119"
+}
